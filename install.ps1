@@ -49,6 +49,13 @@ foreach ($doc in @("README.md", "BACA-INI.md", "LICENSE")) {
 }
 $p = Get-HopPaths
 
+# Daftarkan penjaga lebih dulu: kalau installer terhenti karena desktop restart,
+# penjaga tetap aktif dan akan menyelesaikan/memperbaiki pemasangan.
+$reg = Join-Path $p.InstallDir "register-hop-watch.ps1"
+if (Test-Path $reg) {
+    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $reg | Out-Host
+}
+
 try {
     $patched = Build-PatchedHop -Paths $p -Version $v
 
@@ -74,11 +81,6 @@ try {
             throw "Pemasangan hop gagal diverifikasi. Desktop sudah dikembalikan ke versi resmi."
         }
         Write-Host "OK: $($h.why)" -ForegroundColor Green
-    }
-
-    $reg = Join-Path $p.InstallDir "register-hop-watch.ps1"
-    if (Test-Path $reg) {
-        & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $reg | Out-Host
     }
 
     Write-Host ""

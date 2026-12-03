@@ -82,9 +82,30 @@ function Build-PatchedHop {
     if ($replacement.Length -ne $script:HopPatchNeedle.Length) { throw "Panjang versi tidak didukung." }
     $repBytes = $enc.GetBytes($replacement)
     [Array]::Copy($repBytes, 0, $bytes, $idx, $repBytes.Length)
-    [IO.File]::WriteAllBytes($out, $bytes)
+
+    New-Item -ItemType Directory -Force (Split-Path $out) | Out-Null
+    $tmp = $out + ".new"
+    [IO.File]::WriteAllBytes($tmp, $bytes)
     $text = $null
     [GC]::Collect()
+
+    # Kalau hasilnya sama dengan file lama, jangan timpa (hindari file lock
+    # saat penjaga lain sedang membaca file).
+    if ((Test-Path $out) -and ((Get-FileSha256 $out) -eq (Get-FileSha256 $tmp))) {
+        Remove-Item $tmp -Force -ErrorAction SilentlyContinue
+        return $out
+    }
+    for ($i = 0; $i -lt 20; $i++) {
+        try {
+            Move-Item $tmp $out -Force -ErrorAction Stop
+            return $out
+        } catch {
+            Start-Sleep -Milliseconds 500
+        }
+    }
+    # Upaya terakhir
+    Copy-Item $tmp $out -Force
+    Remove-Item $tmp -Force -ErrorAction SilentlyContinue
     return $out
 }
 
