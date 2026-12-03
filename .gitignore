@@ -1,0 +1,19 @@
+# Binary & hasil pemasangan (tidak boleh masuk repo)
+*.exe
+bin/
+original/
+opencode-hop-desktop-*.exe
+
+# Status & log runtime
+status.json
+disabled.flag
+*.log
+
+# Updater staging
+pending/
+pending.*/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
