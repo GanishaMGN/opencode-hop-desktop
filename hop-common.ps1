@@ -1,10 +1,10 @@
 # hop-common.ps1 - fungsi bersama untuk installer/penjaga opencode-hop desktop.
 # Portable: semua path dihitung dari mesin yang sedang dipakai.
 
-$script:HopPristineVersion = "2.3.5"
-$script:HopPristineUrl = "https://github.com/TkgJamuKeliling/opencode-hop/releases/download/v2.3.5/opencode-hop-windows-x64.exe"
-$script:HopPristineSha256 = "F8A083AACAF1CDC03687D7333E90F258CDACECC1912F65EF31ACF0D6FDA405E3"
-$script:HopPatchNeedle = 'var jH="2.3.5",Zc="hop"'
+$script:HopPristineVersion = "2.5.1"
+$script:HopPristineUrl = "https://github.com/TkgJamuKeliling/opencode-hop/releases/download/v2.5.1/opencode-hop-windows-x64.exe"
+$script:HopPristineSha256 = "C22AA2C73D68B2E2E47C5A4F692DA61CF58CCD7013C055383A6B920A3F225E07"
+$script:HopPatchNeedle = 'var Ms="2.5.1",UL="hop"'
 
 function Get-HopPaths {
     $install = Join-Path $env:USERPROFILE ".config\opencode\hop-desktop"
@@ -78,7 +78,7 @@ function Build-PatchedHop {
     $text = $enc.GetString($bytes)
     $idx = $text.IndexOf($script:HopPatchNeedle, [StringComparison]::Ordinal)
     if ($idx -lt 0) { throw "Pola patch hop tidak ditemukan di binary." }
-    $replacement = 'var jH="' + $Version + '",Zc="dev"'
+    $replacement = $script:HopPatchNeedle.Replace($script:HopPristineVersion, $Version).Replace('"hop"', '"dev"')
     if ($replacement.Length -ne $script:HopPatchNeedle.Length) { throw "Panjang versi tidak didukung." }
     $repBytes = $enc.GetBytes($replacement)
     [Array]::Copy($repBytes, 0, $bytes, $idx, $repBytes.Length)

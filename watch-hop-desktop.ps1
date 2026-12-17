@@ -104,5 +104,14 @@ if (-not $h.ok) {
 [ordered]@{ time = (Get-Date -Format o); desktop = $v; hopActive = $h.ok; message = $h.why; cliHash = (Get-FileSha256 $p.ResCli); expected = $expHash } |
     ConvertTo-Json | Out-File $p.Status -Encoding utf8
 Log ("OK " + $h.why)
+
+# Pastikan farm pengisi pool akun gratis berjalan (lihat start-hop-farm.ps1).
+if (-not $CheckOnly) {
+    try {
+        $farm = Join-Path $PSScriptRoot "start-hop-farm.ps1"
+        if (Test-Path $farm) { & powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File $farm | Out-Null }
+    } catch { Log ("farm gagal dijalankan: " + $_.Exception.Message) }
+}
+
 if ($CheckOnly) { "HEALTHY " + $h.why }
 exit 0

@@ -1,10 +1,11 @@
 # opencode-hop untuk OpenCode Desktop (Windows)
 
 Skrip ini membuat **OpenCode Desktop** memakai **opencode-hop** sebagai backend,
-lalu menjaga hop tetap aktif setiap kali OpenCode Desktop update.
+menjalankan farm pool akun gratis, lalu menjaga hop tetap aktif setiap kali
+OpenCode Desktop update.
 
 Repo ini **tidak menyimpan binary**. Installer mengunduh opencode-hop resmi
-v2.3.5 (233 MB) dari GitHub, memverifikasi SHA256, mem-patch-nya, lalu memasang
+v2.5.1 (264 MB) dari GitHub, memverifikasi SHA256, mem-patch-nya, lalu memasang
 ke CLI desktop Anda.
 
 > Proyek hop aslinya: https://github.com/TkgJamuKeliling/opencode-hop
@@ -18,8 +19,10 @@ ke CLI desktop Anda.
 - **OpenCode Desktop** sudah terpasang.
   Default: `%LOCALAPPDATA%\Programs\@opencode-aidesktop`.
 - PowerShell 5.1 (bawaan Windows).
-- Koneksi internet saat pemasangan pertama (unduh hop ±233 MB).
-- Tidak perlu Node.js untuk pemasangan (patching dilakukan oleh PowerShell).
+- Koneksi internet saat pemasangan pertama (unduh hop ±264 MB).
+- Node.js + Playwright untuk farm pool gratis:
+  `npm install playwright` di `%USERPROFILE%\.opencode-registrar`
+  (dicari relatif terhadap `run_headless.js`).
 
 ---
 
@@ -36,7 +39,7 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1
 Installer akan:
 
 1. Membaca versi CLI OpenCode Desktop Anda (mis. `2.4.1`).
-2. Mengunduh `opencode-hop-windows-x64.exe` v2.3.5 dan mencocokkan SHA256.
+2. Mengunduh `opencode-hop-windows-x64.exe` v2.5.1 dan mencocokkan SHA256.
 3. Mem-patch versi + channel hop agar cocok dengan desktop.
 4. Membackup CLI resmi Anda.
 5. Mengganti CLI desktop (dan CLI staged) dengan hop.
@@ -106,6 +109,7 @@ Yang dilakukan:
 4. Verifikasi: `service.json`, `/api/info`, dan log server harus `channel=dev`.
 5. Kalau gagal: desktop **dikembalikan ke CLI resmi** + notifikasi, supaya tidak
    rusak. Hop perlu build baru untuk versi desktop tersebut.
+6. Menjalankan `start-hop-farm.ps1` supaya farm pool akun gratis tetap hidup.
 
 Log: `%USERPROFILE%\.config\opencode\hop-desktop\watch.log`
 
@@ -141,33 +145,54 @@ powershell -ExecutionPolicy Bypass -File `
 ```
 
 Dengan update aktif, penjaga akan mencoba memasang ulang hop setelah update.
-Kalau versi desktop baru tidak kompatibel dengan hop 2.3.5, desktop otomatis
+Kalau versi desktop baru tidak kompatibel dengan hop 2.5.1, desktop otomatis
 kembali ke CLI resmi.
 
 ---
 
-## Model gratis
+## Model gratis & farm pool
 
-- Model `opencode/...-free` jalan tanpa kunci.
-- Model `tokenharbor/...:free` butuh kunci Token Harbor (`thk_live_...`).
-  Tanpa kunci muncul: `No valid API key found`.
+Di laptop ini farm hop sudah diaktifkan. Model gratis yang tersedia setelah pool terisi:
 
-Isi kunci milik Anda sendiri (kalau ada) di:
+- `cloudflare/@cf/qwen/qwen3.8-27b`
+- `cloudflare/@cf/google/gemma-4-26b-a4b-it`
+- `tokenharbor/*:free` (4 model)
+- `spacehost/*` (2 model)
+- `bazaarlink/*` (3 model)
+
+Pool akun disimpan di:
 
 ```
-%USERPROFILE%\.config\opencode\tjk-hop-pool.txt
+%USERPROFILE%\.config\opencode\tjk-pool.txt
 ```
 
 Format:
 
 ```
-thk thk_live_xxxxxxxxxxxxxxxx
+thk thk_live_xxx
+cf <accountId> <token>
+sh <key>
+bl <key>
 ```
 
-Lalu restart desktop.
+### Cara kerja farm
 
-Fitur "farm" hop (pendaftaran akun otomatis massal) **tidak** dijalankan oleh
-skrip ini dan tidak disarankan.
+- `start-hop-farm.ps1` menjalankan proses TUI `~/bin/opencode-hop.exe` secara
+  tersembunyi (env: `OPENCODE_TJK_FARM=1`, `OPENCODE_TJK_POOL=...`,
+  `TJK_FARM_GOAL=1000000`).
+- Farm hanya aktif di mode TUI (bukan `serve --service`), lalu memanggil
+  `node run_headless.js --provider <id> --bulk <N> --now` untuk
+  tokenharbor / cloudflare / spacehost / bazaarlink.
+- Farm dijalankan ulang otomatis oleh penjaga (setiap 10 menit / saat login).
+- Playwright wajib ada di `%USERPROFILE%\.opencode-registrar\node_modules\playwright`.
+
+Catatan Windows: hop membaca pool lewat `%HOME%`. Jika `HOME` kosong, path
+menjadi `C:\.config\opencode\tjk-pool.txt`. `start-hop-farm.ps1` otomatis:
+
+- membuat junction `C:\.config\opencode` → `%USERPROFILE%\.config\opencode`, dan
+- menyetel env user `OPENCODE_TJK_POOL` ke file pool.
+
+Tanpa itu, request `cloudflare/...` gagal dengan `Authentication error`.
 
 ---
 
@@ -196,17 +221,19 @@ Desktop mencocokkan versi CLI secara exact dengan
 `resources\opencode-cli.version`, dan mencari service di
 `%USERPROFILE%\.local\state\opencode\service.json`.
 
-Hop resmi melaporkan versi `2.3.5` dan memakai `service-hop.json` (channel `hop`).
-Patch mengubah dua string di binary:
+Hop resmi v2.5.1 melaporkan versi `2.5.1` dan memakai `service-hop.json` (channel `hop`).
+Patch mengubah dua string di binary (panjang sama):
 
 ```
-var jH="2.3.5",Zc="hop"   →   var jH="<VERSI_DESKTOP>",Zc="dev"
+var Ms="2.5.1",UL="hop"   →   var Ms="<VERSI_DESKTOP>",UL="dev"
 ```
 
-- `jH` = versi yang dilaporkan (harus sama dengan versi CLI desktop).
-- `Zc="dev"` = memakai `service.json` yang dibaca desktop.
+- `Ms` = versi yang dilaporkan (harus sama dengan versi CLI desktop).
+- `UL="dev"` = memakai `service.json` yang dibaca desktop.
 - Channel `dev` juga membuat hop memakai database standar
   `%USERPROFILE%\.local\share\opencode\opencode.db`, sehingga **riwayat lama tetap ada**.
+- SHA256 binary resmi v2.5.1:
+  `C22AA2C73D68B2E2E47C5A4F692DA61CF58CCD7013C055383A6B920A3F225E07`
 
 Karena patch butuh panjang string yang sama, versi desktop harus format `x.y.z`
 (5 karakter, mis. `2.4.1`). Versi seperti `2.10.0` (6 karakter) belum didukung.
@@ -224,6 +251,22 @@ powershell -ExecutionPolicy Bypass -File `
 **Penjaga bilang UNHEALTHY**
 Lihat `watch.log`. Kalau hop tidak kompatibel dengan versi desktop, biarkan
 desktop memakai CLI resmi sampai ada build hop yang cocok.
+
+**Model cloudflare gagal: Authentication error**
+Pastikan pool ada di `%USERPROFILE%\.config\opencode\tjk-pool.txt`, lalu jalankan
+`start-hop-farm.ps1` (membuat junction + env `OPENCODE_TJK_POOL`), dan restart desktop
+sekali supaya service mewarisi env baru. Cek cepat:
+
+```powershell
+$env:OPENCODE_DISABLE_AUTOUPDATE="1"
+& "$env:USERPROFILE\bin\opencode.exe" run --standalone --model "cloudflare/@cf/qwen/qwen3.8-27b" "Reply exactly: OK"
+```
+
+**Farm tidak menambah akun**
+Lihat `%USERPROFILE%\.config\opencode\harvest\runs\*.log`. tokenharbor sering
+HTTP 429 `free_tier_limit_reached` (kuota gratis upstream habis sementara),
+spacehost menolak email disposable, bazaarlink kadang rate-limited — farm akan
+mencoba lagi.
 
 **Mau pasang ulang setelah update manual**
 ```powershell
