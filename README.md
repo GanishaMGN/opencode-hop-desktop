@@ -290,3 +290,29 @@ Anda memang mempercayai sumbernya.
 ## Lisensi
 
 MIT untuk skrip di repo ini. opencode-hop mengikuti lisensi proyek aslinya.
+
+
+---
+
+## OpenCode Unlimited (opencode-unlimited-proxy)
+
+Untuk memakai model gratis OpenCode (`opencode/*-free`) tanpa kena limit per-IP,
+dipakai gateway lokal [opencode-unlimited-proxy](https://github.com/ebouther/opencode-unlimited-proxy)
+(engine `opencode2api` v1.5.2, binary Windows native — tanpa Docker/WSL).
+
+- Lokasi: `%USERPROFILE%\.config\opencode\opencode2api\`
+  - `opencode2api_v1.5.2_windows_amd64\opencode2api.exe`
+  - `config.json`: `anonymous: true`, `models.free_only: true`,
+    `warp: { enabled: true, stack: ipv4, pool_size: 4 }`, `server_keys: ["local-test-key"]`
+- API: `http://127.0.0.1:8080/v1` (key `local-test-key`), WebUI: `http://127.0.0.1:8081`
+- Di-start otomatis oleh penjaga lewat `start-o2a.ps1` (idempotent, cek `/healthz`).
+- Di `opencode.json` ditambahkan provider `unlimited` (OpenCode Unlimited) berisi 10 model gratis;
+  default model: `unlimited/deepseek-v4.1-flash-free`.
+
+Catatan:
+- WARP IPv4 adalah NAT bersama Cloudflare; kalau exit sedang penuh, engine rotasi exit
+  (429) sampai ada yang punya kuota. Untuk hasil terbaik di Linux dengan IPv6 /64,
+  set `warp.stack: "ipv6"` dan `source_ipv6`.
+- Kuota gratis OpenCode dihitung per blok egress (/64 IPv6 atau /32 IPv4), reset harian 00:00 UTC.
+- Model hop pool (`combo/HOP-deepseek-v4.1-flash`, `tokenharbor/*`, `cloudflare/*`)
+  tetap tersedia dan tidak bergantung pada gateway ini.

@@ -113,5 +113,13 @@ if (-not $CheckOnly) {
     } catch { Log ("farm gagal dijalankan: " + $_.Exception.Message) }
 }
 
+# Pastikan gateway opencode2api (opencode free unlimited) berjalan.
+if (-not $CheckOnly) {
+    try {
+        $o2a = Join-Path $env:USERPROFILE ".config\\opencode\\opencode2api\\start-o2a.ps1"
+        if (Test-Path $o2a) { & powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File $o2a | Out-Null }
+    } catch { Log ("o2a gagal dijalankan: " + $_.Exception.Message) }
+}
+
 if ($CheckOnly) { "HEALTHY " + $h.why }
 exit 0
