@@ -294,25 +294,26 @@ MIT untuk skrip di repo ini. opencode-hop mengikuti lisensi proyek aslinya.
 
 ---
 
-## OpenCode Unlimited (opencode-unlimited-proxy)
+## OpenCode Unlimited (opencode2api + 9router KN)
 
 Untuk memakai model gratis OpenCode (`opencode/*-free`) tanpa kena limit per-IP,
-dipakai gateway lokal [opencode-unlimited-proxy](https://github.com/ebouther/opencode-unlimited-proxy)
-(engine `opencode2api` v1.5.2, binary Windows native — tanpa Docker/WSL).
+dipakai gateway [opencode2api](https://github.com/jasonxu114514/opencode2api) v1.5.2
+yang dipasang di server KN dan terhubung ke 9router KN. Detail lengkap ada di
+[docs/KN-9ROUTER.md](docs/KN-9ROUTER.md).
 
-- Lokasi: `%USERPROFILE%\.config\opencode\opencode2api\`
-  - `opencode2api_v1.5.2_windows_amd64\opencode2api.exe`
-  - `config.json`: `anonymous: true`, `models.free_only: true`,
-    `warp: { enabled: true, stack: ipv4, pool_size: 4 }`, `server_keys: ["local-test-key"]`
-- API: `http://127.0.0.1:8080/v1` (key `local-test-key`), WebUI: `http://127.0.0.1:8081`
-- Di-start otomatis oleh penjaga lewat `start-o2a.ps1` (idempotent, cek `/healthz`).
-- Di `opencode.json` ditambahkan provider `unlimited` (OpenCode Unlimited) berisi 10 model gratis;
-  default model: `unlimited/deepseek-v4.1-flash-free`.
-
-Catatan:
-- WARP IPv4 adalah NAT bersama Cloudflare; kalau exit sedang penuh, engine rotasi exit
-  (429) sampai ada yang punya kuota. Untuk hasil terbaik di Linux dengan IPv6 /64,
-  set `warp.stack: "ipv6"` dan `source_ipv6`.
+Ringkas:
+- Gateway di server KN: API `127.0.0.1:18080`, WebUI `127.0.0.1:18081`,
+  systemd `opencode2api.service`, **WARP stack `ipv6`** (wajib — stack ipv4 memakai
+  NAT bersama Cloudflare dan cepat kena 429).
+- 9router KN mengekspos provider `OpenCode Unlimited` dengan prefix `unlimited`
+  (10 model free: `unlimited/deepseek-v4.1-flash-free`, `unlimited/muse-ember-1.1-free`, dst.)
+  dan combo `free-auto`.
+- Tiap model punya combo alias tanpa prefix (nama combo = ID model) supaya klien
+  yang mengirim model polos tetap jalan.
+- Klien (OpenCode Desktop/CLI) memakai provider `unlimited` dengan base URL
+  `https://ai.knservice.my.id/v1` dan API key 9router. Gateway lokal Windows
+  (`start-o2a.ps1`, port 8080) hanya cadangan; jangan diandalkan karena exit WARP
+  Windows sering 429.
 - Kuota gratis OpenCode dihitung per blok egress (/64 IPv6 atau /32 IPv4), reset harian 00:00 UTC.
 - Model hop pool (`combo/HOP-deepseek-v4.1-flash`, `tokenharbor/*`, `cloudflare/*`)
   tetap tersedia dan tidak bergantung pada gateway ini.
